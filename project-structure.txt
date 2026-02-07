@@ -1,0 +1,36 @@
+exam-prep-platform/
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── Auth/
+│   │   │   ├── Dashboard/
+│   │   │   ├── Notes/
+│   │   │   ├── Quiz/
+│   │   │   ├── Planner/
+│   │   │   ├── Flashcards/
+│   │   │   └── Common/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   ├── hooks/
+│   │   ├── context/
+│   │   ├── utils/
+│   │   ├── styles/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── package.json
+│   └── vite.config.js
+├── backend/
+│   ├── src/
+│   │   ├── controllers/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── middleware/
+│   │   ├── config/
+│   │   └── server.js
+│   ├── package.json
+│   └── .env.example
+├── database/
+│   └── schema.sql
+├── README.md
+└── SETUP.md
