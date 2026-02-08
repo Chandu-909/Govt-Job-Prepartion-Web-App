@@ -21,8 +21,8 @@ exports.getAllSubjects = async (req, res, next) => {
               COUNT(DISTINCT n.id) as note_count,
               COUNT(DISTINCT t.id) as topic_count
        FROM subjects s
-       LEFT JOIN notes n ON s.id = n.subject_id
-       LEFT JOIN topics t ON s.id = t.subject_id
+       LEFT JOIN notes n ON s.id = n.subject_id AND n.user_id = s.user_id
+       LEFT JOIN topics t ON s.id = t.subject_id AND t.user_id = s.user_id
        WHERE s.user_id = ?
        GROUP BY s.id
        ORDER BY s.created_at DESC`,
@@ -144,7 +144,7 @@ exports.getTopicsBySubject = async (req, res, next) => {
       `SELECT t.*,
               COUNT(DISTINCT n.id) as note_count
        FROM topics t
-       LEFT JOIN notes n ON t.id = n.topic_id
+       LEFT JOIN notes n ON t.id = n.topic_id AND n.user_id = t.user_id
        WHERE t.subject_id = ? AND t.user_id = ?
        GROUP BY t.id
        ORDER BY t.created_at DESC`,

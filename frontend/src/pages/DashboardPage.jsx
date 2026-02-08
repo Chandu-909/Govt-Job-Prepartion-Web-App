@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { plannerAPI } from '../services/api';
 import { BookOpen, Brain, CreditCard, Calendar, TrendingUp, Target } from 'lucide-react';
 
@@ -32,7 +33,7 @@ const DashboardPage = () => {
   const statCards = [
     {
       title: 'Study Hours (This Week)',
-      value: stats?.studyStats?.hours_this_week?.toFixed(1) || '0',
+      value: parseFloat(stats?.studyStats?.hours_this_week || 0).toFixed(1),
       icon: Calendar,
       color: 'bg-blue-500',
     },
@@ -44,7 +45,9 @@ const DashboardPage = () => {
     },
     {
       title: 'Quiz Average',
-      value: stats?.quizzes?.average_score?.toFixed(0) + '%' || 'N/A',
+      value: stats?.quizzes?.average_score
+        ? parseFloat(stats.quizzes.average_score).toFixed(0) + '%'
+        : 'N/A',
       icon: Brain,
       color: 'bg-purple-500',
     },
@@ -91,33 +94,33 @@ const DashboardPage = () => {
             Quick Actions
           </h2>
           <div className="space-y-3">
-            <a
-              href="/notes"
+            <Link
+              to="/notes"
               className="block p-4 rounded-lg bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
             >
               <div className="flex items-center space-x-3">
                 <BookOpen className="w-5 h-5 text-primary-600 dark:text-primary-400" />
                 <span className="font-medium text-gray-900 dark:text-white">Create Note</span>
               </div>
-            </a>
-            <a
-              href="/quizzes"
+            </Link>
+            <Link
+              to="/quizzes"
               className="block p-4 rounded-lg bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
             >
               <div className="flex items-center space-x-3">
                 <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                 <span className="font-medium text-gray-900 dark:text-white">Take Quiz</span>
               </div>
-            </a>
-            <a
-              href="/flashcards"
+            </Link>
+            <Link
+              to="/flashcards"
               className="block p-4 rounded-lg bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
             >
               <div className="flex items-center space-x-3">
                 <CreditCard className="w-5 h-5 text-orange-600 dark:text-orange-400" />
                 <span className="font-medium text-gray-900 dark:text-white">Review Flashcards</span>
               </div>
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -130,14 +133,14 @@ const DashboardPage = () => {
               <div className="flex justify-between text-sm mb-2">
                 <span className="text-gray-600 dark:text-gray-400">Weekly Goal</span>
                 <span className="font-medium text-gray-900 dark:text-white">
-                  {stats?.studyStats?.hours_this_week?.toFixed(1) || 0} / 20 hrs
+                  {parseFloat(stats?.studyStats?.hours_this_week || 0).toFixed(1)} / 20 hrs
                 </span>
               </div>
               <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                 <div
                   className="bg-primary-600 h-2 rounded-full transition-all duration-300"
                   style={{
-                    width: `${Math.min((stats?.studyStats?.hours_this_week / 20) * 100, 100)}%`,
+                    width: `${Math.min((parseFloat(stats?.studyStats?.hours_this_week || 0) / 20) * 100, 100)}%`,
                   }}
                 />
               </div>

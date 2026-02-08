@@ -38,8 +38,8 @@ exports.getAllFlashcards = async (req, res, next) => {
     let query = `
       SELECT f.*, s.name as subject_name, t.name as topic_name
       FROM flashcards f
-      LEFT JOIN subjects s ON f.subject_id = s.id
-      LEFT JOIN topics t ON f.topic_id = t.id
+      LEFT JOIN subjects s ON f.subject_id = s.id AND s.user_id = f.user_id
+      LEFT JOIN topics t ON f.topic_id = t.id AND t.user_id = f.user_id
       WHERE f.user_id = ?
     `;
     const params = [userId];
@@ -84,8 +84,8 @@ exports.getDueFlashcards = async (req, res, next) => {
       `SELECT f.*, s.name as subject_name, s.color as subject_color, 
               t.name as topic_name
        FROM flashcards f
-       LEFT JOIN subjects s ON f.subject_id = s.id
-       LEFT JOIN topics t ON f.topic_id = t.id
+       LEFT JOIN subjects s ON f.subject_id = s.id AND s.user_id = f.user_id
+       LEFT JOIN topics t ON f.topic_id = t.id AND t.user_id = f.user_id
        WHERE f.user_id = ? AND (f.next_review IS NULL OR f.next_review <= CURDATE())
        ORDER BY f.next_review ASC`,
       [userId]

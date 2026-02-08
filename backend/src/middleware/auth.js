@@ -23,6 +23,13 @@ const authenticateToken = (req, res, next) => {
 
   try {
     // Verify token
+    if (!process.env.JWT_SECRET) {
+      console.error('❌ JWT_SECRET is not defined in environment variables');
+      return res.status(500).json({
+        success: false,
+        message: 'Internal Server Error'
+      });
+    }
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = decoded; // { userId, email }
     next();

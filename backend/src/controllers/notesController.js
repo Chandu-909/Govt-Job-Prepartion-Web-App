@@ -20,8 +20,8 @@ exports.getAllNotes = async (req, res, next) => {
       SELECT n.*, s.name as subject_name, s.color as subject_color, 
              t.name as topic_name
       FROM notes n
-      LEFT JOIN subjects s ON n.subject_id = s.id
-      LEFT JOIN topics t ON n.topic_id = t.id
+      LEFT JOIN subjects s ON n.subject_id = s.id AND s.user_id = n.user_id
+      LEFT JOIN topics t ON n.topic_id = t.id AND t.user_id = n.user_id
       WHERE n.user_id = ?
     `;
     const params = [userId];
@@ -41,8 +41,8 @@ exports.getAllNotes = async (req, res, next) => {
     }
 
     if (search) {
-      query += ' AND (n.title LIKE ? OR n.content LIKE ?)';
-      params.push(`%${search}%`, `%${search}%`);
+      query += ' AND MATCH(n.title, n.content) AGAINST(? IN NATURAL LANGUAGE MODE)';
+      params.push(search);
     }
 
     query += ' ORDER BY n.updated_at DESC';
@@ -52,11 +52,15 @@ exports.getAllNotes = async (req, res, next) => {
     // Parse tags JSON
     notes.forEach(note => {
       if (note.tags) {
-        try {
-          note.tags = JSON.parse(note.tags);
-        } catch (e) {
-          note.tags = [];
+        if (typeof note.tags === 'string') {
+          try {
+            note.tags = JSON.parse(note.tags);
+          } catch (e) {
+            note.tags = [];
+          }
         }
+      } else {
+        note.tags = [];
       }
     });
 
@@ -83,8 +87,8 @@ exports.getNoteById = async (req, res, next) => {
       `SELECT n.*, s.name as subject_name, s.color as subject_color, 
               t.name as topic_name
        FROM notes n
-       LEFT JOIN subjects s ON n.subject_id = s.id
-       LEFT JOIN topics t ON n.topic_id = t.id
+       LEFT JOIN subjects s ON n.subject_id = s.id AND s.user_id = n.user_id
+       LEFT JOIN topics t ON n.topic_id = t.id AND t.user_id = n.user_id
        WHERE n.id = ? AND n.user_id = ?`,
       [noteId, userId]
     );
@@ -95,17 +99,21 @@ exports.getNoteById = async (req, res, next) => {
 
     const note = notes[0];
     if (note.tags) {
-      try {
-        note.tags = JSON.parse(note.tags);
-      } catch (e) {
-        note.tags = [];
+      if (typeof note.tags === 'string') {
+        try {
+          note.tags = JSON.parse(note.tags);
+        } catch (e) {
+          note.tags = [];
+        }
       }
+    } else {
+      note.tags = [];
     }
 
     // Get highlights for this note
     const [highlights] = await db.query(
-      'SELECT * FROM highlights WHERE note_id = ? ORDER BY position',
-      [noteId]
+      'SELECT * FROM highlights WHERE note_id = ? AND user_id = ? ORDER BY position',
+      [noteId, userId]
     );
 
     res.json({

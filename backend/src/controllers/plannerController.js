@@ -21,8 +21,8 @@ exports.getStudySessions = async (req, res, next) => {
       SELECT ss.*, s.name as subject_name, s.color as subject_color,
              t.name as topic_name
       FROM study_sessions ss
-      LEFT JOIN subjects s ON ss.subject_id = s.id
-      LEFT JOIN topics t ON ss.topic_id = t.id
+      LEFT JOIN subjects s ON ss.subject_id = s.id AND s.user_id = ss.user_id
+      LEFT JOIN topics t ON ss.topic_id = t.id AND t.user_id = ss.user_id
       WHERE ss.user_id = ?
     `;
     const params = [userId];
@@ -182,7 +182,11 @@ exports.getStudyGoals = async (req, res, next) => {
         [userId, goal.start_date, goal.end_date]
       );
 
-      goal.progress = progress[0];
+      const goalProgress = progress[0];
+      goal.progress = {
+        hours_completed: parseFloat(goalProgress.hours_completed || 0),
+        topics_completed: parseInt(goalProgress.topics_completed || 0)
+      };
     }
 
     res.json({
@@ -372,15 +376,26 @@ exports.getDashboardStats = async (req, res, next) => {
       [userId]
     );
 
+    const stats = weekStats[0];
     res.json({
       success: true,
       data: {
-        studyStats: weekStats[0],
-        upcomingSessions: upcomingSessions[0].upcoming_sessions,
-        notes: notesStats[0],
-        quizzes: quizStats[0],
-        flashcardsDue: flashcardStats[0].due_today,
-        examDate: examDate[0].exam_date
+        studyStats: {
+          sessions_this_week: parseInt(stats.sessions_this_week || 0),
+          hours_this_week: parseFloat(stats.hours_this_week || 0),
+          subjects_covered: parseInt(stats.subjects_covered || 0)
+        },
+        upcomingSessions: parseInt(upcomingSessions[0].upcoming_sessions || 0),
+        notes: {
+          total_notes: parseInt(notesStats[0].total_notes || 0),
+          important_notes: parseInt(notesStats[0].important_notes || 0)
+        },
+        quizzes: {
+          total_attempts: parseInt(quizStats[0].total_attempts || 0),
+          average_score: parseFloat(quizStats[0].average_score || 0)
+        },
+        flashcardsDue: parseInt(flashcardStats[0].due_today || 0),
+        examDate: examDate[0] ? examDate[0].exam_date : null
       }
     });
   } catch (error) {
