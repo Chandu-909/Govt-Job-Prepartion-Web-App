@@ -12,6 +12,10 @@ const { AppError } = require('../middleware/errorHandler');
  * Generate JWT token
  */
 const generateToken = (userId, email) => {
+  if (!process.env.JWT_SECRET) {
+    console.error('❌ JWT_SECRET is not defined in environment variables');
+    throw new AppError('Internal Server Error', 500);
+  }
   return jwt.sign(
     { userId, email },
     process.env.JWT_SECRET,
@@ -68,6 +72,7 @@ exports.register = async (req, res, next) => {
       success: true,
       message: 'User registered successfully',
       data: {
+        id: userId,
         userId,
         email,
         fullName,
@@ -117,6 +122,7 @@ exports.login = async (req, res, next) => {
       success: true,
       message: 'Login successful',
       data: {
+        id: user.id,
         userId: user.id,
         email: user.email,
         fullName: user.full_name,
@@ -152,11 +158,26 @@ exports.getProfile = async (req, res, next) => {
       [userId]
     );
 
+    const user = users[0];
+    const pref = preferences[0] || {};
+
     res.json({
       success: true,
       data: {
-        user: users[0],
-        preferences: preferences[0] || {}
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: user.full_name,
+          targetExam: user.target_exam,
+          examDate: user.exam_date,
+          createdAt: user.created_at
+        },
+        preferences: {
+          theme: pref.theme,
+          defaultStudyHours: pref.default_study_hours,
+          reminderNotifications: pref.reminder_notifications,
+          emailNotifications: pref.email_notifications
+        }
       }
     });
   } catch (error) {

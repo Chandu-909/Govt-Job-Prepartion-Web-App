@@ -45,8 +45,8 @@ export const AuthProvider = ({ children }) => {
     const data = await authAPI.login({ email, password });
     localStorage.setItem('token', data.data.token);
     setToken(data.data.token);
-    setUser({
-      id: data.data.userId,
+    setUser(data.data.user || {
+      id: data.data.id || data.data.userId,
       email: data.data.email,
       fullName: data.data.fullName,
     });
@@ -57,8 +57,8 @@ export const AuthProvider = ({ children }) => {
     const data = await authAPI.register(userData);
     localStorage.setItem('token', data.data.token);
     setToken(data.data.token);
-    setUser({
-      id: data.data.userId,
+    setUser(data.data.user || {
+      id: data.data.id || data.data.userId,
       email: data.data.email,
       fullName: data.data.fullName,
     });

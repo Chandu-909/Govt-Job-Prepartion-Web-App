@@ -21,8 +21,8 @@ exports.getAllQuizzes = async (req, res, next) => {
              COUNT(DISTINCT qa.id) as attempt_count,
              AVG(qa.score) as average_score
       FROM quizzes q
-      LEFT JOIN subjects s ON q.subject_id = s.id
-      LEFT JOIN topics t ON q.topic_id = t.id
+      LEFT JOIN subjects s ON q.subject_id = s.id AND s.user_id = q.user_id
+      LEFT JOIN topics t ON q.topic_id = t.id AND t.user_id = q.user_id
       LEFT JOIN questions qs ON q.id = qs.quiz_id
       LEFT JOIN quiz_attempts qa ON q.id = qa.quiz_id AND qa.user_id = ?
       WHERE q.user_id = ?
@@ -65,8 +65,8 @@ exports.getQuizById = async (req, res, next) => {
     const [quizzes] = await db.query(
       `SELECT q.*, s.name as subject_name, t.name as topic_name
        FROM quizzes q
-       LEFT JOIN subjects s ON q.subject_id = s.id
-       LEFT JOIN topics t ON q.topic_id = t.id
+       LEFT JOIN subjects s ON q.subject_id = s.id AND s.user_id = q.user_id
+       LEFT JOIN topics t ON q.topic_id = t.id AND t.user_id = q.user_id
        WHERE q.id = ? AND q.user_id = ?`,
       [quizId, userId]
     );
@@ -153,7 +153,18 @@ exports.submitQuizAttempt = async (req, res, next) => {
       throw new AppError('Answers are required', 400);
     }
 
-    // Get correct answers
+    // Get quiz details and correct answers
+    const [quizzes] = await db.query(
+      'SELECT passing_score FROM quizzes WHERE id = ?',
+      [quizId]
+    );
+
+    if (quizzes.length === 0) {
+      throw new AppError('Quiz not found', 404);
+    }
+
+    const quizPassingScore = quizzes[0].passing_score;
+
     const [questions] = await db.query(
       'SELECT id, correct_option FROM questions WHERE quiz_id = ?',
       [quizId]
@@ -169,6 +180,9 @@ exports.submitQuizAttempt = async (req, res, next) => {
     const results = [];
 
     for (const answer of answers) {
+      // Skip answers for questions not in this quiz
+      if (!correctAnswersMap.hasOwnProperty(answer.questionId)) continue;
+
       const isCorrect = correctAnswersMap[answer.questionId] === answer.selectedOption;
       if (isCorrect) correctCount++;
       
@@ -181,7 +195,7 @@ exports.submitQuizAttempt = async (req, res, next) => {
     }
 
     const totalQuestions = questions.length;
-    const score = (correctCount / totalQuestions) * 100;
+    const score = totalQuestions > 0 ? (correctCount / totalQuestions) * 100 : 0;
 
     // Save attempt
     const [attemptResult] = await db.query(
@@ -219,7 +233,7 @@ exports.submitQuizAttempt = async (req, res, next) => {
         score: parseFloat(score.toFixed(2)),
         correctAnswers: correctCount,
         totalQuestions,
-        passed: score >= (req.body.passingScore || 60),
+        passed: score >= quizPassingScore,
         results: detailedResults
       }
     });
